@@ -2,66 +2,231 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Dodep Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    body { margin: 0; background: #0c0d10; color: #f3f5f8; font-family: Arial, sans-serif; padding-bottom: 75px; }
-    .top { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #15171c; border-bottom: 1px solid #262a34; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; max-width: 520px; margin: 0 auto; }
-    .card { background: #181b22; border: 1px solid #282d38; border-radius: 14px; padding: 16px; text-align: center; cursor: pointer; }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: #15171c; border-top: 1px solid #262a34; padding: 10px 0; }
-    .nav button { background: none; border: none; color: #fff; font-weight: bold; font-size: 13px; cursor: pointer; }
+    :root {
+      --bg: #0c0d10;
+      --card: #15171d;
+      --card2: #1d2028;
+      --line: rgba(255, 255, 255, 0.08);
+      --txt: #f5f7fa;
+      --mut: #8e95a3;
+      --ok: #22c55e;
+      --gold: #fbbf24;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--txt); min-height: 100vh; padding-bottom: 84px; }
+
+    .top { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; background: rgba(12,13,16,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+    .bal { display: flex; align-items: center; gap: 7px; background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 8px 5px 11px; font-weight: 800; font-size: 13px; }
+    .bal .s { color: var(--gold); }
+    .plus { width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--gold); color: #111; font-weight: 900; font-size: 15px; line-height: 1; cursor: pointer; }
+    .top-r { display: flex; gap: 7px; }
+    .chip { background: var(--card); color: var(--txt); border: 1px solid var(--line); border-radius: 12px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .chip.on { background: var(--card2); border-color: rgba(255,255,255,0.28); }
+
+    .wrap { max-width: 520px; margin: 0 auto; padding: 14px; }
+    .scr { display: none; }
+    .scr.on { display: block; }
+    h1 { text-align: center; font-size: 21px; font-weight: 800; margin-bottom: 14px; letter-spacing: -0.2px; }
+
+    .cases-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
+    .c-card { position: relative; background: linear-gradient(180deg, #1b1e27 0%, #12141a 100%); border: 1px solid var(--line); border-radius: 18px; padding: 12px 10px 14px; text-align: center; cursor: pointer; transition: transform 0.12s ease, border-color 0.15s ease; }
+    .c-card:active { transform: scale(0.97); }
+    .new-badge { position: absolute; top: 9px; right: 9px; background: #ef4444; color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; }
+    .price-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(0,0,0,0.5); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 800; color: var(--gold); margin-bottom: 6px; }
+    .c-art { width: 88px; height: 74px; margin: 0 auto 6px; display: grid; place-items: center; }
+    .c-name { font-size: 15px; font-weight: 700; }
+
+    .ring-wrap { display: flex; justify-content: center; margin: 6px 0 14px; }
+    .ring { position: relative; width: 174px; height: 174px; border-radius: 50%; background: conic-gradient(var(--ok) calc(var(--p, 0) * 3.6deg), #222631 0deg); display: grid; place-items: center; transition: background 0.25s ease; }
+    .pointer { position: absolute; top: -5px; left: 50%; transform: translateX(-50%) rotate(var(--ang, 0deg)); transform-origin: 50% 92px; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 12px solid #ffffff; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.7)); transition: transform 1.2s cubic-bezier(0.18, 0.88, 0.25, 1); }
+    .ring-in { width: 144px; height: 144px; border-radius: 50%; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    .pct { font-size: 28px; font-weight: 800; }
+    .sub { font-size: 12px; color: var(--mut); }
+
+    .slots { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .slot { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 8px; text-align: center; min-height: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+    .slot.has { border-color: var(--ok); box-shadow: 0 0 0 1px rgba(34,197,94,0.22) inset; }
+    .slot-title { font-size: 13px; font-weight: 700; }
+    .slot-price { font-size: 12px; font-weight: 800; color: var(--gold); }
+
+    .mults { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .mbtn { background: var(--card); color: var(--txt); border: 1px solid var(--line); border-radius: 12px; padding: 9px; font-weight: 800; font-size: 14px; cursor: pointer; }
+    .mbtn.on { border-color: var(--ok); color: var(--ok); background: rgba(34,197,94,0.08); }
+
+    .lbl { font-size: 13px; font-weight: 700; color: var(--mut); margin: 10px 0 6px; }
+    .hlist { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+    .mcard { min-width: 112px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px; text-align: center; cursor: pointer; flex-shrink: 0; }
+    .mcard.sel { border-color: var(--ok); background: var(--card2); }
+    .mcard .nm { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
+    .mcard .pr { font-size: 11px; font-weight: 800; color: var(--gold); margin-top: 2px; }
+
+    .btn { width: 100%; margin-top: 12px; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card2); color: var(--txt); font-size: 15px; font-weight: 800; cursor: pointer; }
+    .btn.go { background: var(--ok); color: #07130b; border: 0; }
+    .msg { margin-top: 10px; text-align: center; font-size: 13px; font-weight: 700; min-height: 18px; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); background: rgba(16,18,23,0.96); backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 8px 6px 12px; }
+    .nbtn { background: none; border: none; color: var(--mut); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .nbtn.on { color: var(--txt); }
   </style>
 </head>
 <body>
-  <div class="top">
-    <div>★ <b id="bal">500</b> <button onclick="bal+=100; upd()">+</button></div>
-    <div>Маркет | Профиль</div>
-  </div>
+  <header class="top">
+    <div class="bal">
+      <span class="s">★</span>
+      <span id="bal">500</span>
+      <button class="plus" onclick="addStars()">+</button>
+    </div>
+    <div class="top-r">
+      <button class="chip" id="cMarket" onclick="go('market')">Маркет</button>
+      <button class="chip" id="cProfile" onclick="go('profile')">Профиль</button>
+    </div>
+  </header>
 
-  <div class="grid" id="box"></div>
+  <main class="wrap">
+    <section id="s-cases" class="scr on">
+      <h1>Кейсы</h1>
+      <div class="cases-grid" id="casesBox"></div>
+      <div class="msg" id="mCases"></div>
+    </section>
 
-  <div class="nav">
-    <button onclick="tabCases()">Кейсы</button>
-    <button onclick="tabUpg()">Апгрейд</button>
-    <button onclick="tabInv()">Инвентарь</button>
-    <button onclick="tabCrash()">Ракета</button>
-  </div>
+    <section id="s-upgrade" class="scr">
+      <h1>Апгрейд</h1>
+      <div class="ring-wrap">
+        <div class="ring" id="ring" style="--p:0; --ang:0deg;">
+          <div class="pointer"></div>
+          <div class="ring-in">
+            <div class="pct" id="pct">0.0%</div>
+            <div class="sub">шанс успеха</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slots">
+        <div class="slot" id="slFrom">
+          <div class="sub">Твой предмет</div>
+          <div style="font-size:32px;opacity:.45">📦</div>
+          <div class="slot-title" style="color:var(--mut)">Не выбран</div>
+        </div>
+        <div style="font-weight:800;color:var(--mut);font-size:18px">→</div>
+        <div class="slot" id="slTo">
+          <div class="sub">Цель</div>
+          <div style="font-size:32px;opacity:.45">🎯</div>
+          <div class="slot-title" style="color:var(--mut)">Цель</div>
+        </div>
+      </div>
+
+      <div class="mults">
+        <button class="mbtn" onclick="setMult(2,this)">x2</button>
+        <button class="mbtn" onclick="setMult(4,this)">x4</button>
+        <button class="mbtn" onclick="setMult(8,this)">x8</button>
+      </div>
+
+      <div class="lbl">Твои предметы</div>
+      <div class="hlist" id="rMine"></div>
+
+      <div class="lbl">Цель</div>
+      <div class="hlist" id="rGoal"></div>
+
+      <button class="btn" id="bUpg" onclick="doUpg()">Улучшить</button>
+      <div class="msg" id="mUpg"></div>
+    </section>
+
+    <section id="s-inv" class="scr">
+      <h1>Инвентарь</h1>
+      <div class="cases-grid" id="invBox"></div>
+      <div class="msg" id="mInv"></div>
+    </section>
+
+    <section id="s-crash" class="scr">
+      <h1>Ракета</h1>
+      <div class="panel" style="text-align:center">
+        <div style="font-size:44px;margin-bottom:8px">🚀</div>
+        <div id="cMult" style="font-size:30px;font-weight:800;color:var(--ok);margin-bottom:6px">1.00x</div>
+        <div class="sub" style="margin-bottom:12px">Ставка: 50 ★</div>
+        <button class="btn go" onclick="doCrash()">Запустить раунд (50 ★)</button>
+        <div class="msg" id="mCrash"></div>
+      </div>
+    </section>
+
+    <section id="s-market" class="scr">
+      <h1>Маркет</h1>
+      <div class="cases-grid" id="mktBox"></div>
+    </section>
+
+    <section id="s-profile" class="scr">
+      <h1>Профиль</h1>
+      <div class="panel">
+        <p style="margin-bottom:8px"><b>Игрок:</b> <span id="pName">Игрок</span></p>
+        <p style="margin-bottom:8px"><b>Баланс:</b> <span id="pBal">500</span> ★</p>
+        <p style="margin-bottom:10px"><b>Предметов:</b> <span id="pCnt">0</span></p>
+        <button class="btn go" onclick="sendState()">Отправить состояние в бота</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav">
+    <button class="nbtn on" data-t="cases" onclick="go('cases',this)"><span>🧰</span><span>Кейсы</span></button>
+    <button class="nbtn" data-t="upgrade" onclick="go('upgrade',this)"><span>⚡</span><span>Апгрейд</span></button>
+    <button class="nbtn" data-t="inv" onclick="go('inv',this)"><span>🎒</span><span>Инвентарь</span></button>
+    <button class="nbtn" data-t="crash" onclick="go('crash',this)"><span>🚀</span><span>Ракета</span></button>
+  </nav>
 
   <script>
-    var bal = 500;
-    var inv = ["Шлем", "Клинок"];
-    function upd() { document.getElementById("bal").innerHTML = bal; }
-    function tabCases() {
-      document.getElementById("box").innerHTML =
-        '<div class="card" onclick="openCase(45,\'💚 Изумруд\')">💚 Изумруд<br><b>45 ★</b></div>' +
-        '<div class="card" onclick="openCase(60,\'🟨 Золото\')">🟨 Золото<br><b>60 ★</b></div>' +
-        '<div class="card" onclick="openCase(50,\'🟦 Сапфир\')">🟦 Сапфир<br><b>50 ★</b></div>' +
-        '<div class="card" onclick="openCase(185,\'🟩 Нефрит\')">🟩 Нефрит<br><b>185 ★</b></div>';
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    function caseSvg(c1, c2, badgeText) {
+      return `
+      <svg viewBox="0 0 110 88" width="88" height="72" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="g_${c1.replace('#','')}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="${c2}"/>
+          </linearGradient>
+        </defs>
+        <path d="M38 22 V14 C38 10 41 8 45 8 H65 C69 8 72 10 72 14 V22" fill="none" stroke="#9aa3b2" stroke-width="5" stroke-linecap="round"/>
+        <rect x="14" y="20" width="82" height="54" rx="13" fill="url(#g_${c1.replace('#','')})" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+        <rect x="28" y="20" width="10" height="54" fill="rgba(255,255,255,0.18)"/>
+        <rect x="72" y="20" width="10" height="54" fill="rgba(255,255,255,0.18)"/>
+        <rect x="47" y="40" width="16" height="16" rx="4" fill="#12141a" stroke="#fbbf24" stroke-width="2"/>
+        ${badgeText ? `<text x="55" y="52" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="900">${badgeText}</text>` : ""}
+      </svg>`;
     }
-    function openCase(price, name) {
-      if (bal < price) { alert("Мало звёзд"); return; }
-      bal -= price;
-      inv.push(name);
-      upd();
-      alert("Выпало: " + name);
-    }
-    function tabUpg() {
-      document.getElementById("box").innerHTML =
-        '<div class="card" style="grid-column:1/-1">⚡ Апгрейд (шанс 50%)<br><br><button onclick="alert(Math.random()<0.5?\'Успех!\':\'Сгорел\')">Улучшить</button></div>';
-    }
-    function tabInv() {
-      var html = "";
-      for (var i = 0; i < inv.length; i++) {
-        html += '<div class="card">🎒 ' + inv[i] + '</div>';
+
+    function itemSvg(kind, mainColor, accentColor) {
+      if (kind === "mask") {
+        return `
+        <svg viewBox="0 0 80 80" width="54" height="54" xmlns="http://www.w3.org/2000/svg">
+          <path d="M22 20 C22 10 58 10 58 20 L60 44 C60 58 46 68 40 68 C34 68 20 58 20 44 Z" fill="${mainColor}" stroke="${accentColor}" stroke-width="2.5"/>
+          <ellipse cx="32" cy="36" rx="5" ry="3.5" fill="#121419"/>
+          <ellipse cx="48" cy="36" rx="5" ry="3.5" fill="#121419"/>
+          <path d="M32 52 Q40 57 48 52" fill="none" stroke="${accentColor}" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`;
       }
-      document.getElementById("box").innerHTML = html || '<div class="card" style="grid-column:1/-1">Пусто</div>';
+      if (kind === "gift") {
+        return `
+        <svg viewBox="0 0 80 80" width="54" height="54" xmlns="http://www.w3.org/2000/svg">
+          <rect x="16" y="28" width="48" height="38" rx="8" fill="${mainColor}" stroke="${accentColor}" stroke-width="2"/>
+          <rect x="13" y="20" width="54" height="12" rx="5" fill="${mainColor}" stroke="${accentColor}" stroke-width="2"/>
+          <rect x="36" y="20" width="8" height="46" fill="${accentColor}"/>
+        </svg>`;
+      }
+      return `
+      <svg viewBox="0 0 80 80" width="54" height="54" xmlns="http://www.w3.org/2000/svg">
+        <rect x="14" y="34" width="52" height="14" rx="7" fill="${mainColor}" stroke="#2b1b12" stroke-width="2"/>
+        <rect x="54" y="34" width="12" height="14" rx="4" fill="${accentColor}"/>
+        <path d="M68 32 C72 26 68 22 72 16" fill="none" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`;
     }
-    function tabCrash() {
-      document.getElementById("box").innerHTML =
-        '<div class="card" style="grid-column:1/-1">🚀 Ракета<br><br><button onclick="bal+=25; upd(); alert(\'+25 ★\')">Забрать +25 ★</button></div>';
-    }
-    tabCases();
-  </script>
-</body>
-</html>
+
+    const st = {
+      bal: 500,
+      inv: [
+        { id: 1, name: "Красный гифт", kind: "gift", c1: "#ef4444", c2: "#fde047", val: 220 },
+        { id: 2, name: "Сигара", kind: "cigar", c1:
