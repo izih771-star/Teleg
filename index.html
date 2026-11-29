@@ -2,327 +2,66 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dodep Mini App</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    :root {
-      --bg: #0c0d10;
-      --card: #16181e;
-      --card2: #1f222a;
-      --line: rgba(255,255,255,0.09);
-      --txt: #f3f5f8;
-      --mut: #8e95a2;
-      --ok: #22c55e;
-      --gold: #fbbf24;
-      --bad: #ef4444;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--txt); min-height: 100vh; padding-bottom: 84px; }
-    .top { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 14px; background: rgba(12,13,16,0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-    .bal { display: flex; align-items: center; gap: 8px; background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px 6px 12px; font-weight: 700; font-size: 14px; }
-    .bal .s { color: var(--gold); }
-    .plus { width: 24px; height: 24px; border-radius: 50%; border: 0; background: var(--gold); color: #111; font-weight: 900; cursor: pointer; }
-    .top-r { display: flex; gap: 8px; }
-    .chip { background: var(--card); color: var(--txt); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .chip.on { background: var(--card2); border-color: rgba(255,255,255,0.25); }
-    .wrap { max-width: 520px; margin: 0 auto; padding: 14px; }
-    .scr { display: none; }
-    .scr.on { display: block; }
-    h1 { text-align: center; font-size: 20px; font-weight: 800; margin-bottom: 14px; }
-    .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .box { position: relative; background: linear-gradient(180deg, #1b1e26, #121419); border: 1px solid var(--line); border-radius: 18px; padding: 14px 12px; text-align: center; cursor: pointer; }
-    .box:active { transform: scale(0.98); }
-    .new { position: absolute; top: 10px; right: 10px; background: var(--bad); color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; }
-    .tag { display: inline-block; background: rgba(0,0,0,0.45); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 8px; }
-    .art { font-size: 44px; line-height: 1.1; margin: 4px 0 8px; }
-    .nm { font-size: 14px; font-weight: 700; }
-    .ring-w { display: flex; justify-content: center; margin: 8px 0 14px; }
-    .ring { position: relative; width: 170px; height: 170px; border-radius: 50%; background: conic-gradient(var(--ok) calc(var(--p, 0) * 3.6deg), #222630 0deg); display: grid; place-items: center; }
-    .ring-in { width: 140px; height: 140px; border-radius: 50%; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    .pct { font-size: 26px; font-weight: 800; }
-    .sub { font-size: 12px; color: var(--mut); }
-    .slots { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .slot { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px; text-align: center; min-height: 110px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; }
-    .mults { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .mbtn { background: var(--card); color: var(--txt); border: 1px solid var(--line); border-radius: 12px; padding: 9px; font-weight: 700; cursor: pointer; }
-    .mbtn.on { border-color: var(--ok); color: var(--ok); }
-    .lbl { font-size: 12px; font-weight: 700; color: var(--mut); margin: 10px 0 6px; }
-    .row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
-    .mini { min-width: 106px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; text-align: center; cursor: pointer; flex-shrink: 0; }
-    .mini.sel { border-color: var(--gold); background: var(--card2); }
-    .btn { width: 100%; margin-top: 12px; padding: 13px; border-radius: 14px; border: 1px solid var(--line); background: var(--card2); color: var(--txt); font-size: 15px; font-weight: 800; cursor: pointer; }
-    .btn.go { background: var(--ok); color: #08130c; border: 0; }
-    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
-    .msg { margin-top: 10px; text-align: center; font-size: 13px; font-weight: 700; min-height: 18px; }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; display: grid; grid-template-columns: repeat(4, 1fr); background: rgba(16,18,23,0.96); border-top: 1px solid var(--line); padding: 8px 6px 12px; }
-    .nbtn { background: 0; border: 0; color: var(--mut); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; cursor: pointer; }
-    .nbtn.on { color: var(--txt); }
+    body { margin: 0; background: #0c0d10; color: #f3f5f8; font-family: Arial, sans-serif; padding-bottom: 75px; }
+    .top { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #15171c; border-bottom: 1px solid #262a34; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; max-width: 520px; margin: 0 auto; }
+    .card { background: #181b22; border: 1px solid #282d38; border-radius: 14px; padding: 16px; text-align: center; cursor: pointer; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: #15171c; border-top: 1px solid #262a34; padding: 10px 0; }
+    .nav button { background: none; border: none; color: #fff; font-weight: bold; font-size: 13px; cursor: pointer; }
   </style>
 </head>
 <body>
   <div class="top">
-    <div class="bal"><span class="s">★</span><span id="bal">500</span><button class="plus" onclick="addDemo()">+</button></div>
-    <div class="top-r">
-      <button class="chip" id="cMarket" onclick="go('market')">Маркет</button>
-      <button class="chip" id="cProfile" onclick="go('profile')">Профиль</button>
-    </div>
+    <div>★ <b id="bal">500</b> <button onclick="bal+=100; upd()">+</button></div>
+    <div>Маркет | Профиль</div>
   </div>
 
-  <div class="wrap">
-    <section id="s-cases" class="scr on">
-      <h1>Кейсы</h1>
-      <div class="grid2" id="casesBox"></div>
-      <div class="msg" id="mCases"></div>
-    </section>
+  <div class="grid" id="box"></div>
 
-    <section id="s-upgrade" class="scr">
-      <h1>Апгрейд</h1>
-      <div class="ring-w"><div class="ring" id="ring" style="--p:0"><div class="ring-in"><div class="pct" id="pct">0.0%</div><div class="sub">шанс успеха</div></div></div></div>
-      <div class="slots">
-        <div class="slot" id="slFrom"><div class="sub">Твой предмет</div><div style="font-size:28px">📦</div><div class="nm">Не выбран</div></div>
-        <div style="font-weight:800;color:var(--mut)">→</div>
-        <div class="slot" id="slTo"><div class="sub">Цель</div><div style="font-size:28px">🎯</div><div class="nm">Цель</div></div>
-      </div>
-      <div class="mults">
-        <button class="mbtn" onclick="setMult(2,this)">x2</button>
-        <button class="mbtn" onclick="setMult(4,this)">x4</button>
-        <button class="mbtn" onclick="setMult(8,this)">x8</button>
-      </div>
-      <div class="lbl">Твои предметы</div>
-      <div class="row" id="rMine"></div>
-      <div class="lbl">Цель</div>
-      <div class="row" id="rGoal"></div>
-      <button class="btn" id="bUpg" onclick="doUpg()">Улучшить</button>
-      <div class="msg" id="mUpg"></div>
-    </section>
-
-    <section id="s-inv" class="scr">
-      <h1>Инвентарь</h1>
-      <div class="grid2" id="invBox"></div>
-      <div class="msg" id="mInv"></div>
-    </section>
-
-    <section id="s-crash" class="scr">
-      <h1>Ракета</h1>
-      <div class="panel" style="text-align:center">
-        <div style="font-size:42px;margin-bottom:8px">🚀</div>
-        <div id="cMult" style="font-size:28px;font-weight:800;color:var(--ok);margin-bottom:6px">1.00x</div>
-        <div class="sub" style="margin-bottom:10px">Ставка: 50 ★</div>
-        <button class="btn go" onclick="doCrash()">Запустить (50 ★)</button>
-        <div class="msg" id="mCrash"></div>
-      </div>
-    </section>
-
-    <section id="s-market" class="scr">
-      <h1>Маркет</h1>
-      <div class="grid2" id="mktBox"></div>
-    </section>
-
-    <section id="s-profile" class="scr">
-      <h1>Профиль</h1>
-      <div class="panel">
-        <p style="margin-bottom:8px"><b>Игрок:</b> <span id="pName">Игрок</span></p>
-        <p style="margin-bottom:8px"><b>Баланс:</b> <span id="pBal">500</span> ★</p>
-        <p style="margin-bottom:8px"><b>Предметов:</b> <span id="pCnt">0</span></p>
-        <button class="btn go" onclick="sendState()">Отправить в бота</button>
-      </div>
-    </section>
+  <div class="nav">
+    <button onclick="tabCases()">Кейсы</button>
+    <button onclick="tabUpg()">Апгрейд</button>
+    <button onclick="tabInv()">Инвентарь</button>
+    <button onclick="tabCrash()">Ракета</button>
   </div>
-
-  <nav class="nav">
-    <button class="nbtn on" data-t="cases" onclick="go('cases',this)"><span>🧰</span><span>Кейсы</span></button>
-    <button class="nbtn" data-t="upgrade" onclick="go('upgrade',this)"><span>⚡</span><span>Апгрейд</span></button>
-    <button class="nbtn" data-t="inv" onclick="go('inv',this)"><span>🎒</span><span>Инвентарь</span></button>
-    <button class="nbtn" data-t="crash" onclick="go('crash',this)"><span>🚀</span><span>Ракета</span></button>
-  </nav>
 
   <script>
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tg) { tg.ready(); tg.expand(); }
-
-    const st = {
-      bal: 500,
-      inv: [
-        { id: 1, name: "Шлем", emoji: "🪖", val: 120 },
-        { id: 2, name: "Клинок", emoji: "🗡️", val: 250 },
-        { id: 3, name: "Куб", emoji: "🧊", val: 400 }
-      ]
-    };
-
-    const CASES = [
-      { name: "Изумруд", price: 185, emoji: "💚", isNew: false, drops: [{ name: "Кристалл", emoji: "❇️", val: 90 }, { name: "Шлем", emoji: "🪖", val: 160 }, { name: "Маска", emoji: "🎭", val: 340 }] },
-      { name: "Золото", price: 45, emoji: "🟨", isNew: false, drops: [{ name: "Монетка", emoji: "🪙", val: 20 }, { name: "Слиток", emoji: "🟨", val: 55 }, { name: "Корона", emoji: "👑", val: 110 }] },
-      { name: "Сапфир", price: 50, emoji: "🟦", isNew: false, drops: [{ name: "Сапфир", emoji: "💎", val: 25 }, { name: "Шлем", emoji: "🪖", val: 65 }, { name: "Клинок", emoji: "🗡️", val: 125 }] },
-      { name: "Нефрит", price: 60, emoji: "🟩", isNew: true, drops: [{ name: "Нефрит", emoji: "📿", val: 30 }, { name: "Дракон", emoji: "🐉", val: 85 }, { name: "Маска", emoji: "🥇", val: 160 }] }
-    ];
-
-    const GOALS = [
-      { name: "Маска", emoji: "🖤", val: 220 },
-      { name: "Золотая маска", emoji: "🥇", val: 480 },
-      { name: "Меч", emoji: "⚔️", val: 850 },
-      { name: "Трон", emoji: "👑", val: 1500 }
-    ];
-
-    let fromIt = null, toIt = null, mult = 2;
-
-    function renderAll() {
-      document.getElementById("bal").textContent = st.bal;
-      document.getElementById("pBal").textContent = st.bal;
-      document.getElementById("pCnt").textContent = st.inv.length;
-      document.getElementById("pName").textContent = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || "Игрок";
-      drawCases(); drawInv(); drawMkt(); drawUpg();
+    var bal = 500;
+    var inv = ["Шлем", "Клинок"];
+    function upd() { document.getElementById("bal").innerHTML = bal; }
+    function tabCases() {
+      document.getElementById("box").innerHTML =
+        '<div class="card" onclick="openCase(45,\'💚 Изумруд\')">💚 Изумруд<br><b>45 ★</b></div>' +
+        '<div class="card" onclick="openCase(60,\'🟨 Золото\')">🟨 Золото<br><b>60 ★</b></div>' +
+        '<div class="card" onclick="openCase(50,\'🟦 Сапфир\')">🟦 Сапфир<br><b>50 ★</b></div>' +
+        '<div class="card" onclick="openCase(185,\'🟩 Нефрит\')">🟩 Нефрит<br><b>185 ★</b></div>';
     }
-
-    function go(name, el) {
-      document.querySelectorAll(".scr").forEach(x => x.classList.remove("on"));
-      document.getElementById("s-" + name).classList.add("on");
-      document.querySelectorAll(".nbtn").forEach(x => x.classList.remove("on"));
-      const tab = (el && el.classList.contains("nbtn")) ? el : document.querySelector(`.nbtn[data-t="${name}"]`);
-      if (tab) tab.classList.add("on");
-      document.getElementById("cMarket").classList.toggle("on", name === "market");
-      document.getElementById("cProfile").classList.toggle("on", name === "profile");
-      renderAll();
+    function openCase(price, name) {
+      if (bal < price) { alert("Мало звёзд"); return; }
+      bal -= price;
+      inv.push(name);
+      upd();
+      alert("Выпало: " + name);
     }
-
-    function addDemo() { st.bal += 100; renderAll(); }
-
-    function drawCases() {
-      const box = document.getElementById("casesBox");
-      box.innerHTML = "";
-      CASES.forEach(c => {
-        const d = document.createElement("div");
-        d.className = "box";
-        d.innerHTML = `${c.isNew ? '<span class="new">NEW</span>' : ''}<div class="tag">★ ${c.price}</div><div class="art">${c.emoji}</div><div class="nm">${c.name}</div>`;
-        d.onclick = () => {
-          const m = document.getElementById("mCases");
-          if (st.bal < c.price) { m.style.color = "var(--bad)"; m.textContent = "Не хватает звёзд!"; return; }
-          st.bal -= c.price;
-          const drop = c.drops[Math.floor(Math.random() * c.drops.length)];
-          st.inv.push({ ...drop, id: Date.now() + Math.random() });
-          m.style.color = "var(--ok)"; m.textContent = `Выпало: ${drop.emoji} ${drop.name} (${drop.val} ★)`;
-          renderAll();
-        };
-        box.appendChild(d);
-      });
+    function tabUpg() {
+      document.getElementById("box").innerHTML =
+        '<div class="card" style="grid-column:1/-1">⚡ Апгрейд (шанс 50%)<br><br><button onclick="alert(Math.random()<0.5?\'Успех!\':\'Сгорел\')">Улучшить</button></div>';
     }
-
-    function setMult(v, btn) {
-      mult = v;
-      document.querySelectorAll(".mbtn").forEach(b => b.classList.remove("on"));
-      if (btn) btn.classList.add("on");
-      if (fromIt) toIt = GOALS.find(g => g.val >= fromIt.val * mult) || GOALS[GOALS.length - 1];
-      drawUpg();
-    }
-
-    function chanceVal() {
-      if (!fromIt || !toIt || !toIt.val) return 0;
-      return Math.max(2.5, Math.min(85, Number(((fromIt.val / toIt.val) * 85).toFixed(1))));
-    }
-
-    function drawUpg() {
-      document.getElementById("slFrom").innerHTML = fromIt
-        ? `<div class="sub">Твой предмет</div><div style="font-size:28px">${fromIt.emoji}</div><div class="nm">${fromIt.name}</div><div class="tag" style="margin:2px 0 0">★ ${fromIt.val}</div>`
-        : `<div class="sub">Твой предмет</div><div style="font-size:28px">📦</div><div class="nm">Не выбран</div>`;
-      document.getElementById("slTo").innerHTML = toIt
-        ? `<div class="sub">Цель</div><div style="font-size:28px">${toIt.emoji}</div><div class="nm">${toIt.name}</div><div class="tag" style="margin:2px 0 0">★ ${toIt.val}</div>`
-        : `<div class="sub">Цель</div><div style="font-size:28px">🎯</div><div class="nm">Цель</div>`;
-      const p = (fromIt && toIt) ? chanceVal() : 0;
-      document.getElementById("pct").textContent = p.toFixed(1) + "%";
-      document.getElementById("ring").style.setProperty("--p", p);
-      document.getElementById("bUpg").classList.toggle("go", Boolean(fromIt && toIt));
-
-      const rMine = document.getElementById("rMine"), rGoal = document.getElementById("rGoal");
-      rMine.innerHTML = ""; rGoal.innerHTML = "";
-      st.inv.forEach(it => {
-        const el = document.createElement("div");
-        el.className = "mini" + (fromIt && fromIt.id === it.id ? " sel" : "");
-        el.innerHTML = `<div style="font-size:24px">${it.emoji}</div><div class="nm">${it.name}</div><div class="tag" style="margin:4px 0 0">★ ${it.val}</div>`;
-        el.onclick = () => { fromIt = it; if (!toIt) toIt = GOALS[0]; drawUpg(); };
-        rMine.appendChild(el);
-      });
-      GOALS.forEach(g => {
-        const el = document.createElement("div");
-        el.className = "mini" + (toIt && toIt.name === g.name ? " sel" : "");
-        el.innerHTML = `<div style="font-size:24px">${g.emoji}</div><div class="nm">${g.name}</div><div class="tag" style="margin:4px 0 0">★ ${g.val}</div>`;
-        el.onclick = () => { toIt = g; if (!fromIt && st.inv.length) fromIt = st.inv[0]; drawUpg(); };
-        rGoal.appendChild(el);
-      });
-    }
-
-    function doUpg() {
-      const m = document.getElementById("mUpg");
-      if (!fromIt || !toIt) { m.style.color = "var(--bad)"; m.textContent = "Выбери предмет и цель!"; return; }
-      const p = chanceVal(), win = Math.random() * 100 <= p;
-      st.inv = st.inv.filter(x => x.id !== fromIt.id);
-      if (win) {
-        st.inv.push({ ...toIt, id: Date.now() + Math.random() });
-        m.style.color = "var(--ok)"; m.textContent = `Успех! Получен ${toIt.emoji} ${toIt.name}`;
-      } else {
-        m.style.color = "var(--bad)"; m.textContent = "Неудача — предмет сгорел";
+    function tabInv() {
+      var html = "";
+      for (var i = 0; i < inv.length; i++) {
+        html += '<div class="card">🎒 ' + inv[i] + '</div>';
       }
-      fromIt = null;
-      renderAll();
+      document.getElementById("box").innerHTML = html || '<div class="card" style="grid-column:1/-1">Пусто</div>';
     }
-
-    function drawInv() {
-      const box = document.getElementById("invBox");
-      box.innerHTML = "";
-      if (!st.inv.length) { box.innerHTML = `<div class="panel" style="grid-column:1/-1;text-align:center;color:var(--mut)">Пусто</div>`; return; }
-      st.inv.forEach(it => {
-        const d = document.createElement("div");
-        d.className = "box";
-        d.innerHTML = `<div class="art">${it.emoji}</div><div class="nm">${it.name}</div><div class="tag" style="margin-top:8px">Продать за ★ ${it.val}</div>`;
-        d.onclick = () => {
-          st.inv = st.inv.filter(x => x.id !== it.id);
-          st.bal += it.val;
-          document.getElementById("mInv").style.color = "var(--gold)";
-          document.getElementById("mInv").textContent = `Продано: +${it.val} ★`;
-          renderAll();
-        };
-        box.appendChild(d);
-      });
+    function tabCrash() {
+      document.getElementById("box").innerHTML =
+        '<div class="card" style="grid-column:1/-1">🚀 Ракета<br><br><button onclick="bal+=25; upd(); alert(\'+25 ★\')">Забрать +25 ★</button></div>';
     }
-
-    function drawMkt() {
-      const box = document.getElementById("mktBox");
-      box.innerHTML = "";
-      GOALS.forEach(g => {
-        const d = document.createElement("div");
-        d.className = "box";
-        d.innerHTML = `<div class="tag">★ ${g.val}</div><div class="art">${g.emoji}</div><div class="nm">${g.name}</div>`;
-        d.onclick = () => {
-          if (st.bal < g.val) return;
-          st.bal -= g.val;
-          st.inv.push({ ...g, id: Date.now() + Math.random() });
-          go("inv");
-        };
-        box.appendChild(d);
-      });
-    }
-
-    function doCrash() {
-      const m = document.getElementById("mCrash");
-      if (st.bal < 50) { m.style.color = "var(--bad)"; m.textContent = "Не хватает 50 ★!"; return; }
-      st.bal -= 50;
-      const x = Number((1 + Math.random() * 2.2).toFixed(2));
-      document.getElementById("cMult").textContent = x.toFixed(2) + "x";
-      if (Math.random() < 0.45) {
-        const win = Math.round(50 * x);
-        st.bal += win;
-        m.style.color = "var(--ok)"; m.textContent = `Забрал: +${win} ★`;
-      } else {
-        m.style.color = "var(--bad)"; m.textContent = `Улетела на ${x.toFixed(2)}x (-50 ★)`;
-      }
-      renderAll();
-    }
-
-    function sendState() {
-      if (!tg) return alert("Открой внутри Mini App");
-      tg.sendData(JSON.stringify({ action: "sync", balance: st.bal, items: st.inv.length }));
-    }
-
-    renderAll();
+    tabCases();
   </script>
 </body>
 </html>
