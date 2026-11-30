@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#161c27">
+<title>Кошелёк</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#161c27;--panel:#1f2a38;--tx:#f2f5fa;--mut:#8593a8;--acc:#3a9ae8;--ok:#35c27a;--bad:#ef5b5b;--gold:#f5a623}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{max-width:440px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 92px)}
+.page{display:none;animation:in .35s both}.page.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+
+.who{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 8px;color:var(--mut);font-size:13px}
+.ava{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#3a9ae8,#7a5af8);display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;overflow:hidden;flex:none}
+.ava img{width:100%;height:100%;object-fit:cover}
+.total{text-align:center;font-size:36px;font-weight:700;letter-spacing:-.5px}
+.total small{font-size:20px;color:var(--mut);font-weight:600}
+.cap{text-align:center;color:var(--mut);font-size:13px;margin:2px 0 14px}.cap b{color:var(--acc);font-weight:600}
+
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.a{background:none;border:0;color:var(--acc);font-size:12px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;animation:pop .5s both;cursor:pointer}
+.a:nth-child(2){animation-delay:.06s}.a:nth-child(3){animation-delay:.12s}.a:nth-child(4){animation-delay:.18s}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+.c{width:48px;height:48px;border-radius:50%;background:linear-gradient(160deg,#53b3f3,#2a7fd0);display:grid;place-items:center;box-shadow:0 6px 14px #2a7fd044;transition:transform .12s}
+.a:active .c{transform:scale(.9)}
+.c svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+.ban{position:relative;margin-top:16px;overflow:hidden;border-radius:14px;background:#3a2f1e;border-left:4px solid var(--gold)}
+.track{display:flex;transition:transform .5s cubic-bezier(.2,.9,.2,1)}
+.sl{min-width:100%;padding:11px 14px;display:flex;gap:12px;align-items:center}
+.sl em{font-style:normal;font-size:30px;filter:drop-shadow(0 3px 6px #0008)}
+.sl b{display:block;color:var(--gold);font-size:15px;margin-bottom:2px}.sl span{font-size:12.5px;color:#e8e0d0;line-height:1.3}
+.dots{display:flex;justify-content:center;gap:6px;margin:9px 0 2px}
+.dots i{width:7px;height:7px;border-radius:4px;background:#37445a;transition:.3s}.dots i.on{width:26px;background:var(--acc)}
+
+.stage{margin-top:16px;perspective:1000px;cursor:pointer;animation:rise .7s cubic-bezier(.2,.9,.2,1) both;position:relative}
+@keyframes rise{from{opacity:0;transform:translateY(26px) scale(.92)}}
+.card{position:relative;aspect-ratio:1.62;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .55s cubic-bezier(.2,.9,.2,1)}
+.face{
+  position:absolute;inset:0;border-radius:20px;padding:18px 20px;overflow:hidden;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;flex-direction:column;justify-content:center;
+  background:radial-gradient(circle at 68% 48%, #2a394e 0%, #1d2736 55%, #161e2b 100%);
+  border:1px solid #ffffff14;
+  box-shadow:0 12px 26px #0007;
+  transition:background .7s ease, box-shadow .7s ease, border-color .7s ease;
+}
+.card.rich .face{
+  background:radial-gradient(circle at 72% 48%, #5ac2ff 0%, #1d8cf8 34%, #0d62d6 68%, #094bb3 100%);
+  border-color:#7fd0ff55;
+  box-shadow:0 16px 38px #1682f655, 0 0 26px #2da4ff33;
+  animation:cardPulse 4.5s ease-in-out infinite;
+}
+@keyframes cardPulse{
+  0%,100%{box-shadow:0 16px 38px #1682f655, 0 0 22px #2da4ff2b}
+  50%{box-shadow:0 18px 44px #2196ff77, 0 0 34px #52b8ff55}
+}
+.card.boom{animation:cardBoom .75s cubic-bezier(.2,.9,.2,1)}
+@keyframes cardBoom{0%{transform:scale(1)}35%{transform:scale(1.035)}100%{transform:scale(1)}}
+
+.sheen{
+  position:absolute;inset:-40%;pointer-events:none;opacity:.18;
+  background:conic-gradient(from 210deg at 68% 48%, transparent 0deg, #ffffff55 45deg, transparent 95deg, #ffffff44 200deg, transparent 260deg);
+  transition:opacity .6s, transform .2s;
+}
+.card.rich .sheen{opacity:.42;animation:conicSpin 12s linear infinite}
+@keyframes conicSpin{to{transform:rotate(360deg)}}
+
+.face::after{
+  content:"";position:absolute;top:-50%;bottom:-50%;width:32%;left:-60%;
+  background:linear-gradient(90deg,transparent,#ffffff45,transparent);
+  transform:rotate(22deg);opacity:0;pointer-events:none;
+}
+.card.rich .face::after{opacity:1;animation:shine 4.2s ease-in-out infinite}
+@keyframes shine{0%{left:-60%}45%,100%{left:145%}}
+
+.sparks{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
+.card.rich .sparks{opacity:1}
+.sp{
+  position:absolute;color:#fff;font-size:11px;line-height:1;
+  text-shadow:0 0 8px #fff, 0 0 14px #8ad4ff;
+  animation:sparkle 2.6s ease-in-out infinite;
+}
+.sp:nth-child(1){left:10%;top:64%;font-size:12px;animation-delay:0s}
+.sp:nth-child(2){left:20%;top:60%;font-size:8px;animation-delay:.7s}
+.sp:nth-child(3){left:34%;top:31%;font-size:9px;animation-delay:1.3s}
+.sp:nth-child(4){left:56%;top:72%;font-size:10px;animation-delay:1.9s}
+.sp:nth-child(5){left:48%;top:22%;font-size:7px;animation-delay:.4s}
+@keyframes sparkle{0%,100%{opacity:.15;transform:scale(.55) rotate(0deg)}50%{opacity:1;transform:scale(1.15) rotate(25deg)}}
+
+.cmain{position:relative;z-index:2;padding-right:86px}
+.crow{display:flex;align-items:center;gap:9px}
+.gem{
+  width:28px;height:28px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 35% 30%, #ffffff, #bde6ff 70%, #7cc8ff);
+  display:grid;place-items:center;box-shadow:0 3px 10px #00285544;
+  transition:transform .4s;
+}
+.card.rich .gem{animation:gemFloat 3.2s ease-in-out infinite}
+@keyframes gemFloat{50%{transform:translateY(-2px) scale(1.06)}}
+.gem svg{width:17px;height:17px;fill:#137ce8}
+.card:not(.rich) .gem{background:#344359;box-shadow:none}
+.card:not(.rich) .gem svg{fill:#7f91ab}
+
+.cbal{font-size:25px;font-weight:700;letter-spacing:-.3px;color:#fff;white-space:nowrap}
+.cbal span.unit{font-weight:600;opacity:.95}
+.csub{margin-top:4px;font-size:14.5px;font-weight:500;color:#ffffffcc}
+.cmini{margin-top:6px;font-size:11.5px;color:#ffffff99}
+
+.chip{
+  position:absolute;right:54px;top:50%;transform:translateY(-50%);z-index:2;
+  width:38px;height:28px;border-radius:7px;
+  background:linear-gradient(135deg,#eef4fa,#cdd8e5 55%,#eef4fa);
+  box-shadow:inset 0 0 0 1px #ffffffaa, 0 2px 6px #0004;
+  display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:5px;
+}
+.chip i{border-radius:2px;border:1px solid #7e90a688;display:block}
+.card:not(.rich) .chip{opacity:.45;filter:grayscale(1)}
+
+.vcode{
+  position:absolute;right:12px;top:14px;bottom:14px;z-index:2;
+  writing-mode:vertical-rl;text-orientation:mixed;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:8.5px;line-height:1.25;letter-spacing:.7px;
+  color:#05295c99;font-weight:700;user-select:none;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+}
+.card:not(.rich) .vcode{color:#ffffff22}
+
+.cname{
+  position:absolute;left:20px;bottom:16px;z-index:2;
+  font-size:13.5px;font-weight:700;letter-spacing:.8px;
+  text-transform:uppercase;color:#ffffffeb;
+}
+.back{transform:rotateY(180deg);justify-content:center;align-items:flex-start}
+.back b{font-size:16px;margin-bottom:6px}
+.back p{margin:0;font-size:13px;line-height:1.45;color:#ffffffd8}
+
+@media (prefers-reduced-motion:reduce){.card,.face::after,.sheen,.sp,.gem{animation:none!important}}
+
+.h2{color:var(--acc);font-size:16px;font-weight:600;margin:14px 4px 8px}
+.list{background:var(--panel);border-radius:18px;padding:2px 14px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff0f;animation:in .5s both}
+.row:last-child{border:0}
+.ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none}
+.ic.s{background:linear-gradient(135deg,#ffb347,#f5a623)}.ic.t{background:#2a8fd8}.ic.d{background:#2f9e68}
+.nm{flex:1;min-width:0}.nm b{display:block;font-size:15.5px}.nm span{color:var(--mut);font-size:12.5px}
+.am{text-align:right}.am b{display:block;font-size:15.5px}.am span{color:var(--mut);font-size:12.5px}
+
+.box{background:var(--panel);border-radius:18px;padding:14px;margin-bottom:12px}
+.swap-box{position:relative;background:#141a25;border:1px solid #2f3b50;border-radius:14px;padding:12px}
+.swap-top{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--mut);margin-bottom:6px}
+.swap-top b{color:var(--tx);cursor:pointer}
+.swap-row{display:flex;align-items:center;gap:10px}
+.swap-row select{background:#1f2a38;color:var(--tx);border:1px solid #2f3b50;border-radius:10px;padding:9px 10px;font-size:14px;font-weight:600;outline:0}
+.swap-row input{margin:0;background:none;border:0;padding:4px 0;text-align:right;font-size:20px;font-weight:700}
+.flip-wrap{display:flex;justify-content:center;margin:-8px 0;position:relative;z-index:2}
+.flip-btn{width:38px;height:38px;border-radius:50%;border:2px solid var(--panel);background:var(--acc);color:#fff;font-size:17px;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px #0006;transition:transform .2s}
+.flip-btn:active{transform:rotate(180deg) scale(.92)}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.pre{background:#141a25;border:1px solid #2f3b50;color:var(--mut);border-radius:9px;padding:6px 0;font-size:12px;font-weight:600;cursor:pointer}
+.pre:active{border-color:var(--acc);color:var(--tx)}
+.rate-line{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);margin-top:10px}
+.rate-line b{color:var(--tx)}
+
+.mkt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.mkt-price{font-size:26px;font-weight:700}
+.chg{font-size:13px;font-weight:600;padding:4px 8px;border-radius:8px}
+.chg.up{background:#35c27a22;color:var(--ok)}
+.chg.dn{background:#ef5b5b22;color:var(--bad)}
+.tf{display:flex;gap:6px}
+.tf button{background:#141a25;border:1px solid #2f3b50;color:var(--mut);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:600;cursor:pointer}
+.tf button.on{border-color:var(--acc);color:var(--tx);background:#3a9ae822}
+.chart-wrap{margin-top:10px;background:#141a25;border-radius:14px;padding:10px;border:1px solid #2f3b50}
+.chart-wrap svg{width:100%;height:120px;display:block;overflow:visible}
+.side-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.side-seg button{padding:10px;border-radius:11px;border:1px solid #2f3b50;background:#141a25;color:var(--mut);font-weight:700;cursor:pointer}
+.side-seg button.buy.on{border-color:var(--ok);color:var(--ok);background:#35c27a18}
+.side-seg button.sell.on{border-color:var(--bad);color:var(--bad);background:#ef5b5b18}
+.pairs{display:flex;flex-direction:column;gap:8px}
+.pair-row{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#141a25;border-radius:12px;border:1px solid #2f3b5022}
+.pair-row b{font-size:14.5px}.pair-row span{display:block;font-size:12px;color:var(--mut)}
+.pair-row .r{text-align:right}.pair-row .r b{color:var(--ok)}
+
+.prof{text-align:center;padding:8px 0 4px}
+.prof .ava{width:78px;height:78px;font-size:34px;margin:0 auto 10px;box-shadow:0 10px 26px #3a9ae855;animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-5px)}}
+.prof h2{margin:0;font-size:22px}.prof p{margin:4px 0 0;color:var(--mut);font-size:13px}
+.kv{background:var(--panel);border-radius:16px;margin-top:14px;padding:2px 14px}
+.kv div{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #ffffff0f;font-size:14.5px}
+.kv div:last-child{border:0}.kv span{color:var(--mut)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.stats div{background:var(--panel);border-radius:16px;padding:12px;text-align:center}
+.stats b{display:block;font-size:19px}.stats span{color:var(--mut);font-size:12.5px}
+.menu{background:var(--panel);border-radius:16px;margin-top:12px;padding:0 14px}
+.mi{width:100%;display:flex;align-items:center;gap:12px;padding:11px 0;background:none;border:0;border-bottom:1px solid #ffffff0f;color:var(--tx);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.mi:last-child{border:0}.mi:active{opacity:.6}
+.mi i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:15px;flex:none}
+.mi>span{flex:1}.mi em{font-style:normal;color:var(--mut);font-size:14px}
+.n .ava{width:21px;height:21px;font-size:11px}
+
+.seg{display:flex;gap:6px;margin-bottom:10px}.seg button{flex:1;padding:9px 0;border:1px solid #2f3b50;border-radius:11px;background:#141a25;color:var(--mut);font-weight:600;cursor:pointer}.seg button.on{border-color:var(--acc);color:var(--tx)}
+.btn{width:100%;margin-top:10px;padding:12px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-size:15px;font-weight:600;transition:transform .12s;cursor:pointer}
+.btn:active{transform:scale(.97)}
+
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:calc(100% - 28px);max-width:412px;
+  display:flex;justify-content:space-between;padding:6px;border-radius:30px;background:#2a3547dd;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 28px #0007;z-index:4}
+.n{flex:1;border:0;background:none;color:#aab6c8;font-size:10.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;border-radius:24px;transition:.25s;cursor:pointer}
+.n svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.n.on{background:#ffffff1f;color:#5db3f5}
+
+.shade{position:fixed;inset:0;background:#000a;opacity:0;pointer-events:none;transition:.25s;z-index:5}.shade.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:440px;margin:0 auto;background:var(--panel);border-radius:20px 20px 0 0;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 18px);
+  transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.9,.2,1);z-index:6;max-height:82vh;overflow:auto}.sheet.on{transform:none}
+.grab{width:40px;height:4px;border-radius:2px;background:#3a4559;margin:0 auto 12px}
+.sheet h3{margin:0 0 10px;font-size:17px}.sheet p{color:var(--mut);font-size:13.5px;line-height:1.45;margin:0 0 10px}
+input{width:100%;padding:11px 12px;margin-bottom:8px;border-radius:11px;border:1px solid #2f3b50;background:#141a25;color:var(--tx);font-size:15px;outline:0}input:focus{border-color:var(--acc)}
+.hi{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff0f;font-size:13.5px;animation:in .4s both}.hi small{display:block;color:var(--mut);margin-top:2px;font-size:11.5px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translate(-50%,-90px);background:#2a3547;padding:10px 16px;border-radius:12px;z-index:9;transition:transform .35s cubic-bezier(.2,.9,.2,1);font-size:14px;box-shadow:0 8px 24px #0008}.toast.on{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<div class="page on" id="p-wallet">
+  <div class="who"><div class="ava" id="ava1"></div><span id="who"></span></div>
+  <div class="total"><span id="tot">0</span> <small>⭐</small></div>
+  <div class="cap">Общий баланс в <b>Stars</b></div>
+
+  <div class="acts">
+    <button class="a" onclick="openSheet('send')"><div class="c"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>Перевести</button>
+    <button class="a" onclick="openSheet('dep')"><div class="c"><svg viewBox="0 0 24 24"><path d="M19 5 6 18M6 9v9h9"/></svg></div>Пополнить</button>
+    <button class="a" onclick="openSheet('wd')"><div class="c"><svg viewBox="0 0 24 24"><path d="M6 18 18 6M9 6h9v9"/></svg></div>Вывести</button>
+    <button class="a" onclick="openSheet('hist')"><div class="c"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="15" rx="3"/><path d="M9 3v3M15 3v3M9 11h6"/></svg></div>История</button>
+  </div>
+
+  <div class="ban"><div class="track" id="track">
+    <div class="sl"><em>⚡</em><div><b>Быстрые переводы</b><span>Stars, TON и доллары по ID за пару касаний</span></div></div>
+    <div class="sl"><em>💸</em><div><b>Вывод</b><span>Создай заявку, администратор обработает её</span></div></div>
+    <div class="sl"><em>🆔</em><div><b>Твой ID</b><span>Нажми «Аккаунт», чтобы скопировать его</span></div></div>
+  </div></div>
+  <div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>
+
+  <div class="stage" id="stage" role="button" tabindex="0" aria-label="Карточка баланса, нажмите, чтобы перевернуть">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="sheen"></div>
+        <div class="sparks">
+          <span class="sp">✦</span><span class="sp">✦</span><span class="sp">✦</span><span class="sp">✦</span><span class="sp">✦</span>
+        </div>
+        <div class="cmain">
+          <div class="crow">
+            <div class="gem">
+              <svg viewBox="0 0 24 24"><path d="M12 21 3 9l4-5h10l4 5-9 12zm0-3.2L18.2 9.5 15.8 6.5H8.2L5.8 9.5 12 17.8z"/></svg>
+            </div>
+            <div class="cbal"><span id="cton">0.000</span> <span class="unit">TON</span></div>
+          </div>
+          <div class="csub">$<span id="ctonusd">0.00</span></div>
+          <div class="cmini"><span id="cstars">0</span> ⭐ · <span id="cusd">0.00</span> USD</div>
+        </div>
+        <div class="chip"><i></i><i></i><i></i><i></i></div>
+        <div class="vcode" id="vcode">
+          <span>UQAK LHXX 0QBE 7IEE 71RR NCAJ</span>
+          <span>RRVG 6HBU EACZ FISF QGHR GTGQ</span>
+        </div>
+        <div class="cname" id="cname">ПОЛЬЗОВАТЕЛЬ</div>
+      </div>
+      <div class="face back">
+        <b>Как это работает?</b>
+        <p>Это учётные записи внутри бота, а не монеты в блокчейне и не деньги в банке. Начисляет их администратор.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="h2">Мои активы ›</div>
+  <div class="list">
+    <div class="row"><div class="ic s">⭐</div><div class="nm"><b>Stars</b><span>Внутренняя валюта бота</span></div><div class="am"><b><span id="rowbal" style="color:var(--tx);font-size:15.5px">0</span> STARS</b><span>Доступно</span></div></div>
+    <div class="row" style="animation-delay:0.08s"><div class="ic t">▽</div><div class="nm"><b>TON</b><span id="ratetx">Внутренний баланс</span></div><div class="am"><b><span id="rowton" style="color:var(--tx);font-size:15.5px">0</span> TON</b><span id="rowtonusd">≈ $0.00</span></div></div>
+    <div class="row" style="animation-delay:0.16s"><div class="ic d">$</div><div class="nm"><b>Доллары</b><span>Внутренний баланс</span></div><div class="am"><b><span id="rowusd" style="color:var(--tx);font-size:15.5px">0</span> USD</b><span>В боте</span></div></div>
+  </div>
+</div>
+
+<div class="page" id="p-market">
+  <div class="h2" style="margin-top:4px">Биржа · TON / USD</div>
+  <div class="box">
+    <div class="mkt-head">
+      <div>
+        <div class="mkt-price">$<span id="mprice">5.20</span></div>
+        <span class="chg up" id="mchg">+2.45%</span>
+      </div>
+      <div class="tf" id="tf">
+        <button class="on" data-tf="1H" onclick="setTf('1H')">1H</button>
+        <button data-tf="24H" onclick="setTf('24H')">24H</button>
+        <button data-tf="7D" onclick="setTf('7D')">7D</button>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <svg id="chart" viewBox="0 0 320 120" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#3a9ae8" stop-opacity=".45"/>
+            <stop offset="100%" stop-color="#3a9ae8" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path id="carea" fill="url(#cg)" d=""/>
+        <path id="cline" fill="none" stroke="#3a9ae8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d=""/>
+      </svg>
+    </div>
+
+    <div style="margin-top:12px">
+      <div class="side-seg">
+        <button class="buy on" id="sideBuy" onclick="setSide('buy')">Купить TON</button>
+        <button class="sell" id="sideSell" onclick="setSide('sell')">Продать TON</button>
+      </div>
+      <div class="swap-top">
+        <span id="tradePayLbl">Оплата в USD</span>
+        <span>Баланс: <b id="tradeAvail" onclick="fillTradeMax()">0.00</b></span>
+      </div>
+      <input id="tradeAmt" type="number" inputmode="decimal" step="any" placeholder="0.00" oninput="calcTrade()">
+      <div class="rate-line">
+        <span id="tradeGetLbl">Получите примерно</span>
+        <b id="tradeEst">0.000 TON</b>
+      </div>
+      <button class="btn" id="tradeBtn" onclick="submitTrade()">Купить TON</button>
+    </div>
+  </div>
+
+  <div class="h2">Котировки активов</div>
+  <div class="box">
+    <div class="pairs">
+      <div class="pair-row"><div><b>TON / USD</b><span>Внутренний курс</span></div><div class="r"><b id="pTonUsd">$5.20</b><span>Спот</span></div></div>
+      <div class="pair-row"><div><b>Stars / USD</b><span>100 ⭐</span></div><div class="r"><b id="pStarUsd">$1.50</b><span>Курс бота</span></div></div>
+      <div class="pair-row"><div><b>TON / Stars</b><span>За 1 TON</span></div><div class="r"><b id="pTonStar">346 ⭐</b><span>Расчётный</span></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="p-swap">
+  <div class="h2" style="margin-top:4px">Быстрый обмен</div>
+  <div class="box">
+    <div class="swap-box">
+      <div class="swap-top">
+        <span>Отдаёте</span>
+        <span>Доступно: <b id="swapAvail" onclick="fillSwapMax()">0</b></span>
+      </div>
+      <div class="swap-row">
+        <select id="swapFrom" onchange="onSwapCurChange()">
+          <option value="stars">⭐ Stars</option>
+          <option value="ton">▽ TON</option>
+          <option value="usd">$ USD</option>
+        </select>
+        <input id="swapIn" type="number" inputmode="decimal" step="any" placeholder="0" oninput="calcSwap()">
+      </div>
+      <div class="presets">
+        <button class="pre" onclick="setSwapPct(0.25)">25%</button>
+        <button class="pre" onclick="setSwapPct(0.5)">50%</button>
+        <button class="pre" onclick="setSwapPct(0.75)">75%</button>
+        <button class="pre" onclick="setSwapPct(1)">MAX</button>
+      </div>
+    </div>
+
+    <div class="flip-wrap">
+      <button class="flip-btn" onclick="flipSwap()" aria-label="Поменять валюты местами">⇅</button>
+    </div>
+
+    <div class="swap-box">
+      <div class="swap-top">
+        <span>Получаете</span>
+        <span>Без комиссии</span>
+      </div>
+      <div class="swap-row">
+        <select id="swapTo" onchange="onSwapCurChange()">
+          <option value="ton">▽ TON</option>
+          <option value="stars">⭐ Stars</option>
+          <option value="usd">$ USD</option>
+        </select>
+        <input id="swapOut" type="text" readonly placeholder="0.00">
+      </div>
+    </div>
+
+    <div class="rate-line">
+      <span>Курс обмена</span>
+      <b id="swapRate">100 ⭐ ≈ $1.50</b>
+    </div>
+
+    <button class="btn" onclick="submitSwap()">Обменять</button>
+  </div>
+</div>
+
+<div class="page" id="p-acc">
+  <div class="prof"><div class="ava" id="ava2"></div><h2 id="name"></h2><p id="uname">Кошелёк Stars</p></div>
+  <div class="stats">
+    <div><b id="kbal">0 ⭐</b><span>Баланс</span></div>
+    <div><b id="kops">0</b><span>Операций</span></div>
+  </div>
+  <div class="menu">
+    <button class="mi" onclick="copyId()"><i style="background:#3a9ae8">🆔</i><span>Мой ID</span><em><span id="kid"></span> ⧉</em></button>
+    <button class="mi" onclick="tab('hist')"><i style="background:#35c27a">🕘</i><span>История операций</span><em>›</em></button>
+  </div>
+  <div class="menu">
+    <button class="mi" onclick="openSheet('send')"><i style="background:#7a5af8">💸</i><span>Перевести</span><em>›</em></button>
+    <button class="mi" onclick="openSheet('wd')"><i style="background:#f5a623">📤</i><span>Вывести</span><em>›</em></button>
+  </div>
+  <div class="menu">
+    <button class="mi" onclick="openSheet('how')"><i style="background:#8593a8">❓</i><span>Как это работает?</span><em>›</em></button>
+  </div>
+</div>
+
+<div class="page" id="p-hist"><div class="h2" style="margin-top:6px">История</div><div class="list" id="histlist"></div></div>
+
+<div class="nav">
+  <button class="n on" data-t="wallet" onclick="tab('wallet')"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 10h18"/></svg>Кошелёк</button>
+  <button class="n" data-t="market" onclick="tab('market')"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 8h-2v6h2M17 4v16M17 9h-2v7h2"/></svg>Биржа</button>
+  <button class="n" data-t="swap" onclick="tab('swap')"><svg viewBox="0 0 24 24"><path d="M5 9h13l-3-3M19 15H6l3 3"/></svg>Обмен</button>
+  <button class="n" data-t="hist" onclick="tab('hist')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>История</button>
+  <button class="n" data-t="acc" onclick="tab('acc')"><div class="ava" id="ava3"></div>Аккаунт</button>
+</div>
+
+<div class="shade" id="shade" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor("#161c27"); tg.setBackgroundColor("#161c27"); } catch(e){} }
+const hap = t => { try { tg && tg.HapticFeedback.impactOccurred(t||"light"); } catch(e){} };
+const p = new URLSearchParams(location.search);
+const uid = p.get("uid"), sig = p.get("sig"), API = (p.get("api")||"").replace(/\/$/,"");
+const name = p.get("name") || "Пользователь";
+const $ = id => document.getElementById(id);
+let state = {balance:0, ton:0, usd:0, rate:5.2, history:[]};
+let prevTotalWealth = 0;
+
+$("who").textContent = name; $("name").textContent = name; $("kid").textContent = uid;
+$("cname").textContent = name;
+const tgUser = tg?.initDataUnsafe?.user;
+if (tgUser?.username) $("uname").textContent = "@" + tgUser.username;
+["ava1","ava2","ava3"].forEach(id=>{
+  const el=$(id), letter=(name[0]||"?").toUpperCase();
+  el.textContent=letter;
+  if (tgUser?.photo_url) {
+    const img=new Image(); img.alt=""; img.onload=()=>el.replaceChildren(img); img.src=tgUser.photo_url;
+  }
+});
+
+if (uid) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
+  let seed = [...String(uid)].reduce((a,c)=>a*31 + c.charCodeAt(0), 7);
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return chars[seed % chars.length]; };
+  const grp = () => Array.from({length:4}, rnd).join("");
+  $("vcode").innerHTML = `<span>${grp()} ${grp()} ${grp()} ${grp()} ${grp()} ${grp()}</span><span>${grp()} ${grp()} ${grp()} ${grp()} ${grp()} ${grp()}</span>`;
+}
+
+function tab(t){
+  hap(); document.querySelectorAll(".page").forEach(x=>x.classList.remove("on"));
+  $("p-"+t).classList.add("on");
+  document.querySelectorAll(".n[data-t]").forEach(b=>b.classList.toggle("on", b.dataset.t===t));
+  if (t==="hist") renderHist();
+  if (t==="swap") { updateSwapAvail(); calcSwap(); }
+  if (t==="market") { renderMarket(); calcTrade(); }
+}
+
+let si=0; const dots=[...$("dots").children];
+setInterval(()=>{ si=(si+1)%dots.length; $("track").style.transform=`translateX(-${si*100}%)`; dots.forEach((d,i)=>d.classList.toggle("on",i===si)); },4000);
+
+function countTo(el,to,dec=0,ms=900){
+  const from=parseFloat(el.dataset.v||"0")||0, t0=performance.now();
+  (function f(t){
+    const k=Math.min(1,(t-t0)/ms), e=1-Math.pow(1-k,3);
+    const val = from+(to-from)*e;
+    el.textContent = dec ? val.toFixed(dec) : Math.round(val);
+    if(k<1) requestAnimationFrame(f); else el.dataset.v=to;
+  })(t0);
+}
+
+const STAR_USD = 0.015;
+function getTonRate(){ return parseFloat(state.rate) > 0 ? parseFloat(state.rate) : 5.2; }
+function toUsd(cur, amt){
+  const v = parseFloat(amt) || 0;
+  if (cur === "usd") return v;
+  if (cur === "ton") return v * getTonRate();
+  if (cur === "stars") return v * STAR_USD;
+  return 0;
+}
+function fromUsd(cur, usdVal){
+  if (cur === "usd") return usdVal;
+  if (cur === "ton") return usdVal / getTonRate();
+  if (cur === "stars") return usdVal / STAR_USD;
+  return 0;
+}
+function getBal(cur){
+  if (cur === "stars") return Number(state.balance) || 0;
+  if (cur === "ton") return parseFloat(state.ton) || 0;
+  if (cur === "usd") return parseFloat(state.usd) || 0;
+  return 0;
+}
+
+function render(){
+  const stars = Number(state.balance) || 0;
+  const ton = parseFloat(state.ton) || 0;
+  const usd = parseFloat(state.usd) || 0;
+  const rate = getTonRate();
+  const tonUsd = parseFloat(state.ton_usd) || (ton * rate);
+
+  countTo($("tot"), stars, 0);
+  countTo($("rowbal"), stars, 0);
+  countTo($("cton"), ton, 3);
+  countTo($("ctonusd"), tonUsd, 2);
+
+  $("kbal").textContent = stars + " ⭐";
+  $("kops").textContent = state.history.length;
+  $("rowton").textContent = ton.toFixed(3);
+  $("cusd").textContent = $("rowusd").textContent = usd.toFixed(2);
+  $("cstars").textContent = stars;
+  $("rowtonusd").textContent = "≈ $" + tonUsd.toFixed(2);
+  $("ratetx").textContent = `1 TON = ${rate.toFixed(2)} USD`;
+
+  const wealth = stars + ton + usd;
+  const cardEl = $("card");
+  if (wealth > 0) {
+    cardEl.classList.add("rich");
+    if (wealth > prevTotalWealth) {
+      cardEl.classList.remove("boom");
+      void cardEl.offsetWidth;
+      cardEl.classList.add("boom");
+      hap("medium");
+    }
+  } else {
+    cardEl.classList.remove("rich");
+  }
+  prevTotalWealth = wealth;
+
+  renderMarket();
+  updateSwapAvail();
+  calcSwap();
+  calcTrade();
+}
+
+function onSwapCurChange(){
+  const f = $("swapFrom").value, t = $("swapTo").value;
+  if (f === t) {
+    const opts = ["stars","ton","usd"];
+    $("swapTo").value = opts.find(x => x !== f);
+  }
+  updateSwapAvail();
+  calcSwap();
+}
+function updateSwapAvail(){
+  const f = $("swapFrom").value;
+  const bal = getBal(f);
+  $("swapAvail").textContent = f === "stars" ? bal + " ⭐" : f === "ton" ? bal.toFixed(3) + " TON" : "$" + bal.toFixed(2);
+}
+function setSwapPct(pct){
+  hap();
+  const f = $("swapFrom").value;
+  const bal = getBal(f) * pct;
+  $("swapIn").value = f === "stars" ? Math.floor(bal) : bal ? bal.toFixed(f === "ton" ? 3 : 2) : "";
+  calcSwap();
+}
+function fillSwapMax(){ setSwapPct(1); }
+function flipSwap(){
+  hap();
+  const f = $("swapFrom").value, t = $("swapTo").value;
+  $("swapFrom").value = t;
+  $("swapTo").value = f;
+  updateSwapAvail();
+  calcSwap();
+}
+function calcSwap(){
+  const f = $("swapFrom").value, t = $("swapTo").value;
+  const inVal = parseFloat($("swapIn").value) || 0;
+  const outVal = fromUsd(t, toUsd(f, inVal));
+  $("swapOut").value = inVal > 0 ? (t === "stars" ? Math.round(outVal) : outVal.toFixed(t === "ton" ? 4 : 2)) : "";
+
+  const unitOut = fromUsd(t, toUsd(f, 1));
+  const fLabel = f === "stars" ? "1 ⭐" : f === "ton" ? "1 TON" : "$1";
+  const tLabel = t === "stars" ? "⭐" : t === "ton" ? "TON" : "USD";
+  $("swapRate").textContent = `${fLabel} ≈ ${t === "stars" ? unitOut.toFixed(1) : unitOut.toFixed(3)} ${tLabel}`;
+}
+async function submitSwap(){
+  const from = $("swapFrom").value, to = $("swapTo").value;
+  const amount = parseFloat($("swapIn").value);
+  if (!amount || amount <= 0) return toast("Введите сумму");
+  if (amount > getBal(from)) return toast("Недостаточно средств");
+  await post("/api/swap", { from, to, amount });
+}
+
+let mSide = "buy", mTf = "1H";
+const SERIES = {
+  "1H":  [5.08, 5.10, 5.07, 5.12, 5.15, 5.13, 5.18, 5.20],
+  "24H": [4.95, 5.02, 5.11, 5.06, 5.14, 5.19, 5.16, 5.20],
+  "7D":  [4.62, 4.74, 4.81, 4.78, 4.96, 5.09, 5.15, 5.20]
+};
+
+function setTf(tf){
+  hap(); mTf = tf;
+  document.querySelectorAll("#tf button").forEach(b=>b.classList.toggle("on", b.dataset.tf===tf));
+  renderMarket();
+}
+function setSide(s){
+  hap(); mSide = s;
+  $("sideBuy").classList.toggle("on", s==="buy");
+  $("sideSell").classList.toggle("on", s==="sell");
+  $("tradePayLbl").textContent = s === "buy" ? "Оплата в USD" : "Продаёте TON";
+  $("tradeGetLbl").textContent = s === "buy" ? "Получите TON" : "Получите USD";
+  $("tradeBtn").textContent = s === "buy" ? "Купить TON" : "Продать TON";
+  $("tradeAmt").value = "";
+  calcTrade();
+}
+function renderMarket(){
+  const rate = getTonRate();
+  const base = SERIES[mTf];
+  const pts = base.map((v, i) => i === base.length - 1 ? rate : v * (rate / 5.2));
+  $("mprice").textContent = rate.toFixed(2);
+  $("pTonUsd").textContent = "$" + rate.toFixed(2);
+  $("pTonStar").textContent = Math.round(rate / STAR_USD) + " ⭐";
+
+  const chgEl = $("mchg");
+  const diff = pts[pts.length - 1] - pts[0];
+  const pct = pts[0] ? ((diff / pts[0]) * 100).toFixed(2) : "0.00";
+  chgEl.textContent = (diff >= 0 ? "+" : "") + pct + "%";
+  chgEl.className = "chg " + (diff >= 0 ? "up" : "dn");
+
+  const min = Math.min(...pts), max = Math.max(...pts), span = (max - min) || 0.01;
+  const w = 320, h = 110;
+  const coords = pts.map((v, i) => {
+    const x = (i / (pts.length - 1)) * w;
+    const y = h - ((v - min) / span) * (h - 16) - 8;
+    return [x.toFixed(1), y.toFixed(1)];
+  });
+  const dLine = coords.map((c, i) => (i ? "L" : "M") + c[0] + " " + c[1]).join(" ");
+  const dArea = dLine + ` L ${w} ${h} L 0 ${h} Z`;
+  $("cline").setAttribute("d", dLine);
+  $("carea").setAttribute("d", dArea);
+
+  const avail = mSide === "buy" ? getBal("usd") : getBal("ton");
+  $("tradeAvail").textContent = mSide === "buy" ? "$" + avail.toFixed(2) : avail.toFixed(3) + " TON";
+}
+function fillTradeMax(){
+  hap();
+  const avail = mSide === "buy" ? getBal("usd") : getBal("ton");
+  $("tradeAmt").value = avail ? avail.toFixed(mSide === "buy" ? 2 : 3) : "";
+  calcTrade();
+}
+function calcTrade(){
+  const rate = getTonRate();
+  const amt = parseFloat($("tradeAmt").value) || 0;
+  if (mSide === "buy") {
+    $("tradeEst").textContent = (amt / rate).toFixed(3) + " TON";
+  } else {
+    $("tradeEst").textContent = "$" + (amt * rate).toFixed(2);
+  }
+}
+async function submitTrade(){
+  const amt = parseFloat($("tradeAmt").value);
+  if (!amt || amt <= 0) return toast("Введите сумму");
+  const avail = mSide === "buy" ? getBal("usd") : getBal("ton");
+  if (amt > avail) return toast("Недостаточно средств");
+  await post("/api/trade", { side: mSide, pair: "TON/USD", amount: amt });
+}
+
+function histHtml(){ return state.history.length ? state.history.map((x,i)=>`<div class="hi" style="animation-delay:${i*35}ms"><div>${x.text}<small>${new Date(x.t*1000).toLocaleString()}</small></div></div>`).join("") : `<p>Пока пусто</p>`; }
+function renderHist(){ $("histlist").innerHTML = `<div style="padding:4px 0">${histHtml()}</div>`; }
+
+async function load(){ try{ const r=await fetch(`${API}/api/me?uid=${uid}&sig=${sig}`); const d=await r.json(); if(d.error) throw d.error; state={...state,...d}; render(); }catch(e){ toast("Ошибка: "+e); render(); } }
+async function post(path,body){ try{ const r=await fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({uid,sig,...body})}); const d=await r.json();
+  if(d.ok){ hap("medium"); toast("✅ Готово"); closeSheet(); await load(); } else { hap("heavy"); toast("❌ "+d.error); } }catch(e){ toast("Ошибка сети"); } }
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("on"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("on"),2400); }
+function copyId(){ hap(); (navigator.clipboard?navigator.clipboard.writeText(String(uid)):Promise.reject()).then(()=>toast("ID скопирован")).catch(()=>toast("Твой ID: "+uid)); }
+
+const CUR={stars:"⭐ Stars",ton:"TON",usd:"USD"};
+let cur="stars";
+function pick(c){ cur=c; document.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b.dataset.c===c));
+  const have={stars:state.balance,ton:state.ton,usd:state.usd}[c]; $("avail").textContent=`Доступно: ${have??0} ${CUR[c]}`; }
+function openSheet(k){ hap(); let h="";
+  if(k==="send") h=`<h3>Перевести</h3><div class="seg">${Object.entries(CUR).map(([c,t])=>`<button data-c="${c}" onclick="pick('${c}')">${t}</button>`).join("")}</div><p id="avail"></p><input id="to" type="number" inputmode="numeric" placeholder="ID получателя"><input id="amt" type="number" inputmode="decimal" step="any" placeholder="Сумма"><button class="btn" onclick="post('/api/transfer',{to:$('to').value,amount:$('amt').value,currency:cur})">Отправить</button>`;
+  if(k==="wd")   h=`<h3>Вывести</h3><p>Заявка уйдёт администратору. Доступно: ${state.balance} ⭐</p><input id="amt" type="number" inputmode="numeric" placeholder="Сумма"><button class="btn" onclick="post('/api/withdraw',{amount:$('amt').value})">Создать заявку</button>`;
+  if(k==="dep")  h=`<h3>Пополнить</h3><p>Пополнение делает администратор вручную. Отправь ему свой ID, и он начислит звёзды.</p><div class="kv"><div><span>Твой ID</span><b>${uid}</b></div></div><button class="btn" onclick="copyId()">Скопировать ID</button>`;
+  if(k==="hist") h=`<h3>История</h3>`+histHtml();
+  if(k==="how")  h=`<h3>Как это работает?</h3><p>Это внутренний баланс бота: Stars, TON и доллары. Переводы между пользователями по ID проходят мгновенно и без комиссии. Вывод пока только для звёзд: создай заявку, администратор обработает её вручную.</p><button class="btn" onclick="closeSheet()">Понятно</button>`;
+  $("sheetBody").innerHTML=h; if(k==="send") pick(cur); $("shade").classList.add("on"); $("sheet").classList.add("on"); }
+function closeSheet(){ $("shade").classList.remove("on"); $("sheet").classList.remove("on"); }
+
+let flipped=false;
+const card=$("card"), stage=$("stage");
+const tilt=(x,y)=>{ card.style.setProperty("--rx",x+"deg"); card.style.setProperty("--ry",(y+(flipped?180:0))+"deg"); };
+stage.addEventListener("pointermove",e=>{ const r=stage.getBoundingClientRect(); tilt(-((e.clientY-r.top)/r.height-.5)*14, ((e.clientX-r.left)/r.width-.5)*18); });
+["pointerleave","pointerup","pointercancel"].forEach(n=>stage.addEventListener(n,()=>tilt(0,0)));
+stage.addEventListener("click",()=>{ hap("medium"); flipped=!flipped; tilt(0,0); });
+stage.addEventListener("keydown",e=>{ if(e.key==="Enter") stage.click(); });
+load();
+</script>
+</body>
+</html>
