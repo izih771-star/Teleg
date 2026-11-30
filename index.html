@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Кошелёк и Мини-приложение</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b24;
+      --card-2: #202430;
+      --text: #f3f5f8;
+      --muted: #98a2b3;
+      --accent: #4f7cff;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --border: rgba(255,255,255,0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+      padding-bottom: 36px;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .balances {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .bal-box {
+      background: var(--card-2);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .bal-val { font-size: 17px; font-weight: 700; margin-top: 4px; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 10px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .hidden { display: none !important; }
+    h3 { margin: 0 0 10px 0; font-size: 16px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    textarea { min-height: 82px; resize: vertical; }
+    .row { display: flex; gap: 8px; }
+    .btn {
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn.green { background: var(--accent-2); color: #07130b; }
+    .msg {
+      margin-top: 8px;
+      font-size: 13px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--card-2);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    pre {
+      background: #0b0d12;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 12px;
+      max-height: 260px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .history-item {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .badge-admin {
+      background: rgba(79,124,255,0.2);
+      color: #93b0ff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top-bar">
+        <div>
+          <div id="userName" style="font-weight:700;font-size:16px;">Загрузка...</div>
+          <div class="muted" id="userMeta">ID: —</div>
+        </div>
+        <span id="adminBadge" class="badge-admin hidden">ADMIN</span>
+      </div>
+      <div class="balances">
+        <div class="bal-box">
+          <div class="muted">Stars</div>
+          <div class="bal-val" id="balStars">0 ⭐</div>
+        </div>
+        <div class="bal-box">
+          <div class="muted">TON</div>
+          <div class="bal-val" id="balTon">0.000</div>
+        </div>
+        <div class="bal-box">
+          <div class="muted">USD</div>
+          <div class="bal-val" id="balUsd">$0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabWalletBtn" onclick="switchTab('wallet')">Кошелёк</button>
+      <button class="tab-btn hidden" id="tabAdminBtn" onclick="switchTab('admin')">Админ-панель</button>
+    </div>
+
+    <!-- ВКЛАДКА КОШЕЛЬКА -->
+    <div id="tabWallet">
+      <div class="card">
+        <h3>Перевод по ID</h3>
+        <label>ID получателя</label>
+        <input type="number" id="trTo" placeholder="Например: 123456789" />
+        <label>Валюта</label>
+        <select id="trCur">
+          <option value="stars">Stars (⭐)</option>
+          <option value="ton">TON</option>
+          <option value="usd">USD</option>
+        </select>
+        <label>Сумма</label>
+        <input type="number" step="any" id="trAmt" placeholder="10" />
+        <button class="btn" onclick="doTransfer()">Отправить</button>
+        <div id="trMsg" class="msg hidden"></div>
+      </div>
+
+      <div class="card">
+        <h3>История операций</h3>
+        <div id="historyList" class="muted">Пока пусто</div>
+      </div>
+    </div>
+
+    <!-- АДМИН-ПАНЕЛЬ (ВИДНА И ДОСТУПНА ТОЛЬКО АДМИНУ) -->
+    <div id="tabAdmin" class="hidden">
+      <div class="card">
+        <div class="top-bar" style="margin-bottom:10px;">
+          <h3 style="margin:0;">Статистика</h3>
+          <button class="btn secondary" onclick="loadAdminOverview()">Обновить</button>
+        </div>
+        <div class="stats-grid">
+          <div class="bal-box">
+            <div class="muted">Пользователей</div>
+            <div class="bal-val" id="stUsers">0</div>
+          </div>
+          <div class="bal-box">
+            <div class="muted">Всего Stars</div>
+            <div class="bal-val" id="stStars">0 ⭐</div>
+          </div>
+          <div class="bal-box">
+            <div class="muted">Всего TON</div>
+            <div class="bal-val" id="stTon">0</div>
+          </div>
+          <div class="bal-box">
+            <div class="muted">Заявок на вывод</div>
+            <div class="bal-val" id="stWd">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Начислить / списать звёзды</h3>
+        <label>ID пользователя</label>
+        <input type="number" id="admTargetUid" placeholder="Введите Telegram ID" />
+        <label>Количество звёзд (можно с минусом для списания)</label>
+        <input type="number" id="admStarsAmt" placeholder="Например: 100 или -50" />
+        <button class="btn green" onclick="adminGiveStars()">Применить звёзды</button>
+        <div id="admGiveMsg" class="msg hidden"></div>
+      </div>
+
+      <div class="card">
+        <h3>Рассылка всем пользователям</h3>
+        <label>Текст сообщения</label>
+        <textarea id="admBroadcastText" placeholder="Введите текст рассылки..."></textarea>
+        <button class="btn" onclick="adminBroadcast()">Запустить рассылку</button>
+        <div id="admBcMsg" class="msg hidden"></div>
+      </div>
+
+      <div class="card">
+        <h3>База данных: чекнуть и скачать</h3>
+        <div class="row" style="margin-bottom:10px;">
+          <button class="btn secondary" onclick="adminInspectDb()">Чекнуть БД</button>
+          <button class="btn" onclick="adminDownloadDb()">Скачать файл БД</button>
+        </div>
+        <div id="admDbMeta" class="muted" style="margin-bottom:8px;">Файл не проверен</div>
+        <pre id="admDbPreview" class="hidden"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const uid = Number(params.get("uid") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || 0);
+    const sig = params.get("sig") || "";
+    const initName = params.get("name") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || "Пользователь";
+    const apiBase = (params.get("api") || "").replace(/\/+$/, "");
+
+    let isAdminUser = false;
+
+    function setMsg(elId, text, isErr = false) {
+      const el = document.getElementById(elId);
+      el.classList.remove("hidden");
+      el.style.color = isErr ? "#fca5a5" : "#86efac";
+      el.textContent = text;
+    }
+
+    function applyAdminVisibility(allowed) {
+      isAdminUser = Boolean(allowed);
+      const tabBtn = document.getElementById("tabAdminBtn");
+      const badge = document.getElementById("adminBadge");
+      const adminTab = document.getElementById("tabAdmin");
+      if (isAdminUser) {
+        tabBtn.classList.remove("hidden");
+        badge.classList.remove("hidden");
+      } else {
+        tabBtn.classList.add("hidden");
+        badge.classList.add("hidden");
+        adminTab.classList.add("hidden");
+        switchTab("wallet");
+      }
+    }
+
+    function switchTab(tab) {
+      if (tab === "admin" && !isAdminUser) return;
+      document.getElementById("tabWallet").classList.toggle("hidden", tab !== "wallet");
+      document.getElementById("tabAdmin").classList.toggle("hidden", tab !== "admin");
+      document.getElementById("tabWalletBtn").classList.toggle("active", tab === "wallet");
+      document.getElementById("tabAdminBtn").classList.toggle("active", tab === "admin");
+      if (tab === "admin") {
+        loadAdminOverview();
+      }
+    }
+
+    async function apiGet(pathWithQuery) {
+      if (!apiBase) throw new Error("Не указан API URL в параметре ?api=");
+      const sep = pathWithQuery.includes("?") ? "&" : "?";
+      const res = await fetch(`${apiBase}${pathWithQuery}${sep}uid=${uid}&sig=${encodeURIComponent(sig)}`);
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function apiPost(path, payload) {
+      if (!apiBase) throw new Error("Не указан API URL в параметре ?api=");
+      const res = await fetch(`${apiBase}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uid, sig, ...payload })
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function loadMe() {
+      document.getElementById("userName").textContent = initName;
+      document.getElementById("userMeta").textContent = `ID: ${uid || "—"}`;
+      try {
+        const me = await apiGet("/api/me");
+        document.getElementById("userName").textContent = me.name || initName;
+        document.getElementById("userMeta").textContent = `ID: ${me.uid} • 1 TON ≈ $${me.rate}`;
+        document.getElementById("balStars").textContent = `${me.balance} ⭐`;
+        document.getElementById("balTon").textContent = `${me.ton}`;
+        document.getElementById("balUsd").textContent = `$${me.usd}`;
+        applyAdminVisibility(me.is_admin);
+
+        const hist = Array.isArray(me.history) ? me.history : [];
+        const histEl = document.getElementById("historyList");
+        if (!hist.length) {
+          histEl.textContent = "Пока пусто";
+        } else {
+          histEl.innerHTML = hist.slice(0, 15).map(h => `<div class="history-item">${h.text}</div>`).join("");
+        }
+      } catch (e) {
+        applyAdminVisibility(false);
+        document.getElementById("userMeta").textContent = `ID: ${uid || "—"} • ${e.message}`;
+      }
+    }
+
+    async function doTransfer() {
+      try {
+        const to = Number(document.getElementById("trTo").value);
+        const currency = document.getElementById("trCur").value;
+        const amount = Number(document.getElementById("trAmt").value);
+        await apiPost("/api/transfer", { to, currency, amount });
+        setMsg("trMsg", "Перевод выполнен!");
+        document.getElementById("trAmt").value = "";
+        await loadMe();
+      } catch (e) {
+        setMsg("trMsg", e.message, true);
+      }
+    }
+
+    async function loadAdminOverview() {
+      if (!isAdminUser) return;
+      try {
+        const data = await apiGet("/api/admin/overview");
+        document.getElementById("stUsers").textContent = data.stats.users_count;
+        document.getElementById("stStars").textContent = `${data.stats.total_stars} ⭐`;
+        document.getElementById("stTon").textContent = data.stats.total_ton;
+        document.getElementById("stWd").textContent = data.stats.pending_withdrawals;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function adminGiveStars() {
+      if (!isAdminUser) return;
+      try {
+        const target_uid = Number(document.getElementById("admTargetUid").value);
+        const stars = Number(document.getElementById("admStarsAmt").value);
+        const res = await apiPost("/api/admin/give_stars", { target_uid, stars });
+        setMsg("admGiveMsg", `Готово! Новый баланс ID ${res.target_uid}: ${res.balance} ⭐`);
+        await loadMe();
+        await loadAdminOverview();
+      } catch (e) {
+        setMsg("admGiveMsg", e.message, true);
+      }
+    }
+
+    async function adminBroadcast() {
+      if (!isAdminUser) return;
+      try {
+        const text = document.getElementById("admBroadcastText").value.trim();
+        const res = await apiPost("/api/admin/broadcast", { text });
+        setMsg("admBcMsg", `Рассылка завершена: доставлено ${res.sent} из ${res.total} (ошибок: ${res.failed})`);
+      } catch (e) {
+        setMsg("admBcMsg", e.message, true);
+      }
+    }
+
+    async function adminInspectDb() {
+      if (!isAdminUser) return;
+      try {
+        const res = await apiPost("/api/admin/db/inspect", {});
+        document.getElementById("admDbMeta").textContent =
+          `Файл: ${res.db_file} • Размер: ${res.size_bytes} Б • Пользователей: ${res.users_count} • Выводов: ${res.withdrawals_count}`;
+        const pre = document.getElementById("admDbPreview");
+        pre.classList.remove("hidden");
+        pre.textContent = res.content;
+      } catch (e) {
+        document.getElementById("admDbMeta").textContent = `Ошибка: ${e.message}`;
+      }
+    }
+
+    function adminDownloadDb() {
+      if (!isAdminUser || !apiBase) return;
+      const url = `${apiBase}/api/admin/db/download?uid=${uid}&sig=${encodeURIComponent(sig)}`;
+      if (tg && typeof tg.openLink === "function") {
+        tg.openLink(url);
+      } else {
+        window.open(url, "_blank");
+      }
+    }
+
+    loadMe();
+  </script>
+</body>
+</html>
